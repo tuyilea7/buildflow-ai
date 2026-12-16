@@ -81,26 +81,10 @@ export function LoginPage() {
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-5 gap-6">
+        <div className="max-w-md mx-auto">
 
-          {/* Left — Features */}
-          <div className="lg:col-span-2 space-y-3">
-            <p className="text-slate-400 text-xs font-semibold uppercase tracking-widest mb-4">Platform Features</p>
-            {FEATURES.map(f => (
-              <div key={f.label} className="flex items-start gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:bg-white/8 transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center shrink-0">
-                  <f.icon className="w-4 h-4 text-blue-400" />
-                </div>
-                <div>
-                  <p className="text-white text-xs font-semibold leading-tight">{f.label}</p>
-                  <p className="text-slate-400 text-xs mt-0.5">{f.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Right — Login form */}
-          <div className="lg:col-span-3 bg-white rounded-2xl shadow-2xl overflow-hidden">
+          {/* Login form */}
+          <div className="bg-white rounded-2xl shadow-2xl overflow-hidden">
 
             {/* Form header */}
             <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-8 py-6">
