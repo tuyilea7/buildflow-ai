@@ -184,6 +184,7 @@ export interface DocumentRevision {
   description: string
   fileSize: number
   fileName: string
+  fileUrl?: string
   comments?: string
 }
 
@@ -217,6 +218,7 @@ export interface Document {
   drawingNumber?: string
   zone?: string
   floor?: string
+  fileUrl?: string        // URL from backend storage (Cloudinary or local)
 }
 
 // ─── Review ──────────────────────────────────────────────────────────────────

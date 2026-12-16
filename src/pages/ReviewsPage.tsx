@@ -57,14 +57,14 @@ export function ReviewsPage() {
     (r.status === 'pending' || r.status === 'in_progress') && new Date(r.dueDate) < now
   ).length
 
-  function handleApprove(rt: typeof reviewTasks[0]) {
+  async function handleApprove(rt: typeof reviewTasks[0]) {
     if (!user) return
-    approveDocument(rt.documentId, user.id, user.name)
+    await approveDocument(rt.documentId, user.id, user.name)
   }
 
-  function handleRejectConfirm() {
+  async function handleRejectConfirm() {
     if (!user || !rejectReason.trim()) return
-    rejectDocument(rejectModal.docId, user.id, user.name, rejectReason)
+    await rejectDocument(rejectModal.docId, user.id, user.name, rejectReason)
     setRejectModal({ open: false, docId: '', docTitle: '' })
     setRejectReason('')
   }

@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom'
 import { useDropzone } from 'react-dropzone'
+import { documentsApi } from '../lib/api'
+import { toDocumentFrontend } from '../lib/apiHelpers'
 import {
   Plus, Search, Filter, Upload, FileText, X,
   SortAsc, SortDesc, Camera, Image as ImageIcon
@@ -35,7 +37,7 @@ const STATUS_OPTS = [
 ]
 
 export function DocumentsPage() {
-  const { documents, projects, addDocument } = useApp()
+  const { documents, projects, addDocument, refreshDocuments } = useApp()
   const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -192,57 +194,45 @@ export function DocumentsPage() {
     e.preventDefault()
     if (!uploadedFile || !uploadForm.projectId || !user) return
     setUploading(true)
-    await new Promise(r => setTimeout(r, 600))
 
-    const project = projects.find(p => p.id === uploadForm.projectId)
-    const ext = uploadedFile.name.split('.').pop()?.toLowerCase() ?? 'pdf'
-    const seq = documents.filter(d => d.projectId === uploadForm.projectId).length + 1
-    const docNumber = generateDocumentNumber(project?.code ?? 'GEN', uploadForm.discipline, uploadForm.category, seq)
-    const now = new Date().toISOString()
-    const docId = `d_${Date.now()}`
+    try {
+      // Build FormData for the real API
+      const project = projects.find(p => p.id === uploadForm.projectId)
+      const seq = documents.filter(d => d.projectId === uploadForm.projectId).length + 1
+      const docNumber = generateDocumentNumber(project?.code ?? 'GEN', uploadForm.discipline, uploadForm.category, seq)
 
-    addDocument({
-      id: docId,
-      projectId: uploadForm.projectId,
-      projectName: project?.name ?? '',
-      documentNumber: docNumber,
-      title: uploadForm.title,
-      description: uploadForm.description,
-      category: uploadForm.category,
-      discipline: uploadForm.discipline,
-      status: 'draft',
-      currentRevision: 'A',
-      fileName: uploadedFile.name,
-      fileType: ext,
-      fileSize: uploadedFile.size,
-      uploadedBy: user.name,
-      uploadedById: user.id,
-      uploadedAt: now,
-      updatedAt: now,
-      tags: uploadForm.tags.split(',').map(t => t.trim()).filter(Boolean),
-      revisions: [{
-        id: `r_${Date.now()}`,
-        documentId: docId,
-        revisionNumber: 'A',
-        uploadedBy: user.name,
-        uploadedById: user.id,
-        uploadedAt: now,
-        status: 'draft',
-        description: 'Initial upload',
-        fileSize: uploadedFile.size,
-        fileName: uploadedFile.name,
-      }],
-      drawingNumber: uploadForm.drawingNumber || undefined,
-      zone: uploadForm.zone || undefined,
-      floor: uploadForm.floor || undefined,
-    }, uploadedFile)
+      const fd = new FormData()
+      fd.append('file',               uploadedFile)
+      fd.append('project_id',         uploadForm.projectId)
+      fd.append('title',              uploadForm.title)
+      fd.append('description',        uploadForm.description)
+      fd.append('category',           uploadForm.category)
+      fd.append('discipline',         uploadForm.discipline)
+      fd.append('document_number',    docNumber)
+      fd.append('drawing_number',     uploadForm.drawingNumber)
+      fd.append('zone',               uploadForm.zone)
+      fd.append('floor',              uploadForm.floor)
+      fd.append('tags',               JSON.stringify(
+        uploadForm.tags.split(',').map(t => t.trim()).filter(Boolean)
+      ))
 
-    setUploading(false)
-    setShowUpload(false)
-    setUploadedFile(null)
-    setUploadForm({ projectId: '', title: '', description: '', category: 'drawing', discipline: 'architectural', tags: '', drawingNumber: '', zone: '', floor: '' })
+      const created = await documentsApi.upload(fd)
+
+      // Add to local state immediately (optimistic)
+      addDocument(toDocumentFrontend(created), uploadedFile)
+
+      // Refresh from server to get the definitive state
+      await refreshDocuments()
+
+    } catch (err) {
+      alert('Upload failed: ' + (err instanceof Error ? err.message : 'Unknown error'))
+    } finally {
+      setUploading(false)
+      setShowUpload(false)
+      setUploadedFile(null)
+      setUploadForm({ projectId: '', title: '', description: '', category: 'drawing', discipline: 'architectural', tags: '', drawingNumber: '', zone: '', floor: '' })
+    }
   }
-
   const projectOpts = [
     { value: '', label: 'All Projects' },
     ...projects.map(p => ({ value: p.id, label: p.name }))

@@ -9,6 +9,7 @@ interface DocumentViewerProps {
   file: File | null
   fileName: string
   fileType: string
+  fileUrl?: string        // URL from backend — used when no local File exists
 }
 
 function resolveType(file: File | null, fileType: string): string {
@@ -30,7 +31,7 @@ function resolveType(file: File | null, fileType: string): string {
   return 'other'
 }
 
-export function DocumentViewer({ file, fileName, fileType }: DocumentViewerProps) {
+export function DocumentViewer({ file, fileName, fileType, fileUrl }: DocumentViewerProps) {
   const [objectUrl, setObjectUrl] = useState<string | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [imgScale, setImgScale] = useState(1)
@@ -39,11 +40,16 @@ export function DocumentViewer({ file, fileName, fileType }: DocumentViewerProps
   const kind = resolveType(file, fileType)
 
   useEffect(() => {
-    if (!file) { setObjectUrl(null); return }
-    const url = URL.createObjectURL(file)
-    setObjectUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    if (file) {
+      const url = URL.createObjectURL(file)
+      setObjectUrl(url)
+      return () => URL.revokeObjectURL(url)
+    } else if (fileUrl) {
+      setObjectUrl(fileUrl)
+    } else {
+      setObjectUrl(null)
+    }
+  }, [file, fileUrl])
 
   function handleDownload() {
     if (!file || !objectUrl) return

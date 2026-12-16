@@ -26,7 +26,7 @@ import {
 
 export function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { documents, reviewTasks, approveDocument, rejectDocument, updateDocument, fileStore } = useApp()
+  const { documents, reviewTasks, approveDocument, rejectDocument, submitForReview, fileStore } = useApp()
   const { user, hasRole } = useAuth()
   const navigate = useNavigate()
 
@@ -56,22 +56,22 @@ export function DocumentDetailPage() {
   const canApprove = hasRole('director', 'company_admin', 'project_manager')
   const canReject  = hasRole('director', 'company_admin', 'project_manager', 'document_controller')
 
-  function handleApprove() {
+  async function handleApprove() {
     if (!user || !doc) return
-    approveDocument(doc.id, user.id, user.name)
+    await approveDocument(doc.id, user.id, user.name)
     setShowApproveConfirm(false)
   }
 
-  function handleReject() {
+  async function handleReject() {
     if (!user || !doc || !rejectReason.trim()) return
-    rejectDocument(doc.id, user.id, user.name, rejectReason)
+    await rejectDocument(doc.id, user.id, user.name, rejectReason)
     setShowReject(false)
     setRejectReason('')
   }
 
-  function handleSubmitForReview() {
+  async function handleSubmitForReview() {
     if (!doc) return
-    updateDocument(doc.id, { status: 'in_review', updatedAt: new Date().toISOString() })
+    await submitForReview(doc.id)
     setShowSubmitReview(false)
   }
 
@@ -186,7 +186,7 @@ export function DocumentDetailPage() {
               <span>No file available to preview. Upload a new revision to enable the inline viewer.</span>
             </div>
           )}
-          <DocumentViewer file={uploadedFile} fileName={doc.fileName} fileType={doc.fileType} />
+          <DocumentViewer file={uploadedFile} fileName={doc.fileName} fileType={doc.fileType} fileUrl={doc.fileUrl} />
         </div>
       )}
 
